@@ -1,0 +1,227 @@
+﻿<!DOCTYPE html>
+<html lang="ja">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Local Cinema Player</title>
+  <style>
+    :root {
+      --bg: #0b0d12;
+      --card: #161a23;
+      --card-hover: #1e2430;
+      --text: #f1f5f9;
+      --muted: #94a3b8;
+      --accent: #38bdf8;
+      --border: #283040;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      padding: 24px;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      max-width: 1080px;
+      margin-inline: auto;
+    }
+    .panel {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 18px;
+      padding: 22px;
+      margin-bottom: 18px;
+    }
+    h1 {
+      margin: 0 0 8px 0;
+      font-size: 1.5rem;
+    }
+    .desc {
+      margin: 0 0 16px 0;
+      color: var(--muted);
+      font-size: 0.95rem;
+      line-height: 1.5;
+    }
+    .btn-row {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 12px;
+    }
+    .btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      padding: 12px 20px;
+      border-radius: 12px;
+      font-size: 1rem;
+      font-weight: 600;
+      background: var(--accent);
+      color: #07111a;
+      cursor: pointer;
+      border: none;
+    }
+    .btn-sec {
+      background: #273042;
+      color: var(--text);
+    }
+    .player-wrap {
+      display: none;
+      background: #000;
+      border: 1px solid var(--border);
+      border-radius: 18px;
+      overflow: hidden;
+      margin-bottom: 18px;
+    }
+    video {
+      width: 100%;
+      max-height: 78vh;
+      display: block;
+      background: #000;
+    }
+    .now-playing {
+      padding: 12px 16px;
+      background: var(--card);
+      border-top: 1px solid var(--border);
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      align-items: center;
+      gap: 10px;
+      font-size: 0.95rem;
+    }
+    .playlist {
+      display: none;
+      flex-direction: column;
+      gap: 8px;
+    }
+    .track-item {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      padding: 12px 16px;
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      cursor: pointer;
+    }
+    .track-item:hover { background: var(--card-hover); }
+    .track-item.active { border-color: var(--accent); }
+  </style>
+</head>
+<body>
+  <div class="panel">
+    <h1>🌙 Local Cinema Player</h1>
+    <p class="desc">
+      端末内に保存した動画（MP4 / MOV / M4V）を通信なしでそのまま再生します。<br>
+      Safari の全画面・環境ボタンから「月」などの没入型シアターで視聴できます。
+    </p>
+    <div class="btn-row">
+      <label class="btn">
+        🎬 動画を選ぶ
+        <input id="videoInput" type="file" accept="video/*,.mp4,.mov,.m4v" multiple style="display:none">
+      </label>
+      <label class="btn btn-sec">
+        💬 字幕を追加 (.srt / .vtt)
+        <input id="subInput" type="file" accept=".srt,.vtt" style="display:none">
+      </label>
+    </div>
+  </div>
+
+  <div id="playerWrap" class="player-wrap">
+    <video id="player" controls playsinline preload="auto"></video>
+    <div class="now-playing">
+      <span id="nowTitle"></span>
+      <span id="nowSize" style="color:var(--muted);"></span>
+    </div>
+  </div>
+
+  <div id="playlist" class="playlist"></div>
+
+  <script>
+    const videoInput = document.getElementById('videoInput');
+    const subInput = document.getElementById('subInput');
+    const playerWrap = document.getElementById('playerWrap');
+    const player = document.getElementById('player');
+    const nowTitle = document.getElementById('nowTitle');
+    const nowSize = document.getElementById('nowSize');
+    const playlistEl = document.getElementById('playlist');
+
+    let files = [];
+    let currentVideoUrl = null;
+    let currentSubUrl = null;
+
+    function formatSize(bytes) {
+      const units = ['B', 'KB', 'MB', 'GB', 'TB'];
+      let i = 0;
+      let val = bytes;
+      while (val >= 1024 && i < units.length - 1) {
+        val /= 1024;
+        i++;
+      }
+      return (i === 0 ? val : val.toFixed(1)) + ' ' + units[i];
+    }
+
+    function playIndex(idx) {
+      const file = files[idx];
+      if (!file) return;
+      if (currentVideoUrl) URL.revokeObjectURL(currentVideoUrl);
+      currentVideoUrl = URL.createObjectURL(file);
+      player.src = currentVideoUrl;
+      playerWrap.style.display = 'block';
+      nowTitle.textContent = file.name;
+      nowSize.textContent = formatSize(file.size);
+      renderPlaylist(idx);
+      player.play().catch(() => {});
+    }
+
+    function renderPlaylist(activeIdx) {
+      if (files.length <= 1) {
+        playlistEl.style.display = 'none';
+        return;
+      }
+      playlistEl.style.display = 'flex';
+      playlistEl.innerHTML = '';
+      files.forEach((f, i) => {
+        const div = document.createElement('div');
+        div.className = 'track-item' + (i === activeIdx ? ' active' : '');
+        div.innerHTML = `<span>🎬 ${f.name.replace(/</g, '&lt;')}</span><span style="color:var(--muted)">${formatSize(f.size)}</span>`;
+        div.onclick = () => playIndex(i);
+        playlistEl.appendChild(div);
+      });
+    }
+
+    videoInput.addEventListener('change', (e) => {
+      files = Array.from(e.target.files || []);
+      if (files.length > 0) playIndex(0);
+    });
+
+    function srtToVtt(srt) {
+      return 'WEBVTT\n\n' + srt
+        .replace(/\r+/g, '')
+        .replace(/(\d{2}:\d{2}:\d{2}),(\d{3})/g, '$1.$2');
+    }
+
+    subInput.addEventListener('change', async (e) => {
+      const file = e.target.files && e.target.files[0];
+      if (!file) return;
+      let text = await file.text();
+      if (file.name.toLowerCase().endsWith('.srt')) {
+        text = srtToVtt(text);
+      }
+      if (currentSubUrl) URL.revokeObjectURL(currentSubUrl);
+      const blob = new Blob([text], { type: 'text/vtt' });
+      currentSubUrl = URL.createObjectURL(blob);
+
+      player.querySelectorAll('track').forEach(t => t.remove());
+      const track = document.createElement('track');
+      track.kind = 'subtitles';
+      track.label = '日本語 / Subtitle';
+      track.srclang = 'ja';
+      track.src = currentSubUrl;
+      track.default = true;
+      player.appendChild(track);
+      if (player.textTracks[0]) player.textTracks[0].mode = 'showing';
+    });
+  </script>
+</body>
+</html>
