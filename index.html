@@ -3,7 +3,7 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>Local Cinema Player</title>
+  <title>Local Cinema & Spatial Viewer</title>
   <style>
     :root {
       --bg: #0b0d12;
@@ -12,69 +12,90 @@
       --text: #f1f5f9;
       --muted: #94a3b8;
       --accent: #38bdf8;
+      --purple: #a78bfa;
+      --green: #22c55e;
       --border: #283040;
     }
     * { box-sizing: border-box; }
     body {
       margin: 0;
-      padding: 24px;
+      padding: 20px;
       font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
       background: var(--bg);
       color: var(--text);
-      max-width: 1080px;
+      max-width: 1120px;
       margin-inline: auto;
     }
     .panel {
       background: var(--card);
       border: 1px solid var(--border);
       border-radius: 18px;
-      padding: 22px;
-      margin-bottom: 18px;
+      padding: 20px;
+      margin-bottom: 16px;
     }
-    h1 {
-      margin: 0 0 8px 0;
-      font-size: 1.5rem;
-    }
+    h1 { margin: 0 0 8px 0; font-size: 1.45rem; }
     .desc {
-      margin: 0 0 16px 0;
+      margin: 0 0 14px 0;
       color: var(--muted);
-      font-size: 0.95rem;
+      font-size: 0.92rem;
       line-height: 1.5;
+    }
+    .tabs {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 10px;
+      margin-bottom: 16px;
+    }
+    .tab-btn {
+      padding: 11px 18px;
+      border-radius: 12px;
+      border: 1px solid var(--border);
+      background: var(--card);
+      color: var(--muted);
+      font-size: 0.98rem;
+      font-weight: 700;
+      cursor: pointer;
+    }
+    .tab-btn.active {
+      background: var(--accent);
+      color: #07111a;
+      border-color: var(--accent);
     }
     .btn-row {
       display: flex;
       flex-wrap: wrap;
-      gap: 12px;
+      gap: 10px;
+      align-items: center;
     }
     .btn {
       display: inline-flex;
       align-items: center;
       justify-content: center;
       gap: 8px;
-      padding: 12px 20px;
+      padding: 11px 18px;
       border-radius: 12px;
-      font-size: 1rem;
+      font-size: 0.98rem;
       font-weight: 600;
       background: var(--accent);
       color: #07111a;
       cursor: pointer;
       border: none;
     }
-    .btn-sec {
-      background: #273042;
-      color: var(--text);
-    }
+    .btn-purple { background: var(--purple); color: #0e071a; }
+    .btn-green { background: var(--green); color: #04210f; }
+    .btn-sec { background: #273042; color: var(--text); }
+    .btn:disabled { opacity: 0.5; cursor: not-allowed; }
     .player-wrap {
       display: none;
       background: #000;
       border: 1px solid var(--border);
       border-radius: 18px;
       overflow: hidden;
-      margin-bottom: 18px;
+      margin-bottom: 16px;
     }
     video {
       width: 100%;
-      max-height: 78vh;
+      max-height: 75vh;
       display: block;
       background: #000;
     }
@@ -93,12 +114,13 @@
       display: none;
       flex-direction: column;
       gap: 8px;
+      margin-bottom: 16px;
     }
     .track-item {
       display: flex;
       justify-content: space-between;
       align-items: center;
-      padding: 12px 16px;
+      padding: 11px 16px;
       background: var(--card);
       border: 1px solid var(--border);
       border-radius: 12px;
@@ -106,38 +128,186 @@
     }
     .track-item:hover { background: var(--card-hover); }
     .track-item.active { border-color: var(--accent); }
+    .controls-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(210px, 1fr));
+      gap: 12px;
+      margin-top: 14px;
+    }
+    .ctrl {
+      background: #10141d;
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 10px 12px;
+    }
+    .ctrl label {
+      display: flex;
+      justify-content: space-between;
+      font-size: 0.85rem;
+      color: var(--muted);
+      margin-bottom: 6px;
+    }
+    .ctrl select, .ctrl input[type="range"] {
+      width: 100%;
+    }
+    .ctrl select {
+      background: #1b2230;
+      color: var(--text);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 7px;
+      font-size: 0.95rem;
+    }
+    .canvas-box {
+      width: 100%;
+      height: 58vh;
+      min-height: 360px;
+      background: #05070b;
+      border: 1px solid var(--border);
+      border-radius: 18px;
+      overflow: hidden;
+      position: relative;
+    }
+    .status-msg {
+      margin-top: 10px;
+      font-size: 0.9rem;
+      color: var(--accent);
+    }
+    .section { display: none; }
+    .section.active { display: block; }
   </style>
 </head>
 <body>
-  <div class="panel">
-    <h1>🌙 Local Cinema Player</h1>
-    <p class="desc">
-      端末内に保存した動画（MP4 / MOV / M4V）を通信なしでそのまま再生します。<br>
-      Safari の全画面・環境ボタンから「月」などの没入型シアターで視聴できます。
-    </p>
-    <div class="btn-row">
-      <label class="btn">
-        🎬 動画を選ぶ
-        <input id="videoInput" type="file" accept="video/*,.mp4,.mov,.m4v" multiple style="display:none">
-      </label>
-      <label class="btn btn-sec">
-        💬 字幕を追加 (.srt / .vtt)
-        <input id="subInput" type="file" accept=".srt,.vtt" style="display:none">
-      </label>
-    </div>
+  <div class="tabs">
+    <button class="tab-btn active" onclick="switchTab('video', this)">🎬 通常動画（Safari 月環境）</button>
+    <button class="tab-btn" onclick="switchTab('vr3d', this)">🕶️ 3D / VR シアター</button>
+    <button class="tab-btn" onclick="switchTab('photo', this)">🖼️ 写真・空間奥行き 3D</button>
   </div>
 
-  <div id="playerWrap" class="player-wrap">
-    <video id="player" controls playsinline preload="auto"></video>
-    <div class="now-playing">
-      <span id="nowTitle"></span>
-      <span id="nowSize" style="color:var(--muted);"></span>
+  <!-- TAB 1: Standard Safari Video -->
+  <div id="tab-video" class="section active">
+    <div class="panel">
+      <h1>🌙 Local Cinema Player</h1>
+      <p class="desc">
+        端末内の動画（MP4 / MOV / M4V）を通信なしで再生します。全画面ボタンから Safari の「月」などの没入型環境で視聴できます。
+      </p>
+      <div class="btn-row">
+        <label class="btn">
+          🎬 動画を選ぶ
+          <input id="videoInput" type="file" accept="video/*,.mp4,.mov,.m4v" multiple style="display:none">
+        </label>
+        <label class="btn btn-sec">
+          💬 字幕を追加 (.srt / .vtt)
+          <input id="subInput" type="file" accept=".srt,.vtt" style="display:none">
+        </label>
+      </div>
     </div>
+
+    <div id="playerWrap" class="player-wrap">
+      <video id="player" controls playsinline preload="auto"></video>
+      <div class="now-playing">
+        <span id="nowTitle"></span>
+        <span id="nowSize" style="color:var(--muted);"></span>
+      </div>
+    </div>
+    <div id="playlist" class="playlist"></div>
   </div>
 
-  <div id="playlist" class="playlist"></div>
+  <!-- TAB 2: 3D / VR Theater (WebXR) -->
+  <div id="tab-vr3d" class="section">
+    <div class="panel">
+      <h1>🕶️ 3D / VR シアター (WebXR)</h1>
+      <p class="desc">
+        Moon Player 風に、SBS（左右）/ 上下（TB）/ VR180 / VR360 動画を本物の 3D 立体視空間で再生します。通常の 2D 動画も「曲面シアター」や「擬似3D視差」で立体的に表示できます。
+      </p>
+      <div class="btn-row">
+        <label class="btn">
+          🎬 3D/VR 動画を選ぶ
+          <input id="vrVideoInput" type="file" accept="video/*,.mp4,.mov,.m4v,.webm" style="display:none">
+        </label>
+        <button id="vrEnterBtn" class="btn btn-purple" onclick="enterVideoXR()">🕶️ 3D / VR 空間に入る</button>
+        <button class="btn btn-sec" onclick="toggleVrPlay()">⏯ 再生 / 一時停止</button>
+      </div>
+
+      <div class="controls-grid">
+        <div class="ctrl">
+          <label><span>映像フォーマット</span></label>
+          <select id="vrMode" onchange="rebuildVrScreen()">
+            <option value="sbs">3D 左右 (Side-by-Side)</option>
+            <option value="tb">3D 上下 (Top-Bottom)</option>
+            <option value="vr180">VR 180° (SBS)</option>
+            <option value="vr360">VR 360° (2D/3D)</option>
+            <option value="curved" selected>2D 曲面巨大シアター</option>
+            <option value="pseudo3d">2D → 擬似3D（視差強調）</option>
+          </select>
+        </div>
+        <div class="ctrl">
+          <label><span>スクリーン距離</span><span id="vrDistVal">4.0 m</span></label>
+          <input id="vrDist" type="range" min="1.5" max="10" step="0.2" value="4.0" oninput="document.getElementById('vrDistVal').textContent=this.value+' m'; rebuildVrScreen()">
+        </div>
+        <div class="ctrl">
+          <label><span>曲面カーブ / 奥行き</span><span id="vrCurveVal">0.45</span></label>
+          <input id="vrCurve" type="range" min="0" max="1.2" step="0.05" value="0.45" oninput="document.getElementById('vrCurveVal').textContent=this.value; rebuildVrScreen()">
+        </div>
+      </div>
+      <div id="vrStatus" class="status-msg"></div>
+    </div>
+    <div id="vrCanvasBox" class="canvas-box"></div>
+    <video id="vrVideoEl" playsinline loop crossorigin="anonymous" style="display:none"></video>
+  </div>
+
+  <!-- TAB 3: Spatial Depth Photo Viewer -->
+  <div id="tab-photo" class="section">
+    <div class="panel">
+      <h1>🖼️ 写真・空間奥行き 3D ビューア</h1>
+      <p class="desc">
+        選んだ写真を 3D 深度メッシュ化し、奥行きを極限まで強調して「写真の中に入り込む」ような立体表示を行います。<br>
+        「🤖 AI深度で3D化」を押すと、ブラウザ内で AI が奥行きを自動解析してリアルな立体感を生成します（初回のみモデル読込に数秒〜数十秒かかります）。
+      </p>
+      <div class="btn-row">
+        <label class="btn">
+          🖼️ 写真を選ぶ（複数可）
+          <input id="photoInput" type="file" accept="image/*" multiple style="display:none">
+        </label>
+        <button id="aiDepthBtn" class="btn btn-green" onclick="runAiDepth()">🤖 AI深度で立体化（高精度）</button>
+        <button class="btn btn-purple" onclick="enterPhotoXR()">🌌 没入 3D 空間で見る (WebXR)</button>
+        <button class="btn btn-sec" onclick="prevPhoto()">◀ 前へ</button>
+        <button class="btn btn-sec" onclick="nextPhoto()">次へ ▶</button>
+      </div>
+
+      <div class="controls-grid">
+        <div class="ctrl">
+          <label><span>奥行き強度（極限スライダー）</span><span id="depthVal">1.8</span></label>
+          <input id="depthStrength" type="range" min="0" max="4.0" step="0.1" value="1.8" oninput="document.getElementById('depthVal').textContent=this.value; updatePhotoMesh()">
+        </div>
+        <div class="ctrl">
+          <label><span>距離（近づいて中に入る）</span><span id="photoDistVal">2.2 m</span></label>
+          <input id="photoDist" type="range" min="0.5" max="5.0" step="0.1" value="2.2" oninput="document.getElementById('photoDistVal').textContent=this.value+' m'; updatePhotoTransform()">
+        </div>
+        <div class="ctrl">
+          <label><span>自動視差モーション</span></label>
+          <select id="photoAuto">
+            <option value="on" selected>オン（立体感が分かりやすく揺れる）</option>
+            <option value="off">オフ（ドラッグ/視線で操作）</option>
+          </select>
+        </div>
+      </div>
+      <div id="photoStatus" class="status-msg"></div>
+    </div>
+    <div id="photoCanvasBox" class="canvas-box"></div>
+  </div>
 
   <script>
+    function switchTab(id, btn) {
+      document.querySelectorAll('.section').forEach(s => s.classList.remove('active'));
+      document.querySelectorAll('.tab-btn').forEach(b => b.classList.remove('active'));
+      document.getElementById('tab-' + id).classList.add('active');
+      btn.classList.add('active');
+      if (id === 'vr3d' && window.initVrScene) window.initVrScene();
+      if (id === 'photo' && window.initPhotoScene) window.initPhotoScene();
+    }
+
+    // --- TAB 1: Standard Video ---
     const videoInput = document.getElementById('videoInput');
     const subInput = document.getElementById('subInput');
     const playerWrap = document.getElementById('playerWrap');
@@ -145,22 +315,14 @@
     const nowTitle = document.getElementById('nowTitle');
     const nowSize = document.getElementById('nowSize');
     const playlistEl = document.getElementById('playlist');
-
-    let files = [];
-    let currentVideoUrl = null;
-    let currentSubUrl = null;
+    let files = [], currentVideoUrl = null, currentSubUrl = null;
 
     function formatSize(bytes) {
       const units = ['B', 'KB', 'MB', 'GB', 'TB'];
-      let i = 0;
-      let val = bytes;
-      while (val >= 1024 && i < units.length - 1) {
-        val /= 1024;
-        i++;
-      }
+      let i = 0, val = bytes;
+      while (val >= 1024 && i < units.length - 1) { val /= 1024; i++; }
       return (i === 0 ? val : val.toFixed(1)) + ' ' + units[i];
     }
-
     function playIndex(idx) {
       const file = files[idx];
       if (!file) return;
@@ -173,12 +335,8 @@
       renderPlaylist(idx);
       player.play().catch(() => {});
     }
-
     function renderPlaylist(activeIdx) {
-      if (files.length <= 1) {
-        playlistEl.style.display = 'none';
-        return;
-      }
+      if (files.length <= 1) { playlistEl.style.display = 'none'; return; }
       playlistEl.style.display = 'flex';
       playlistEl.innerHTML = '';
       files.forEach((f, i) => {
@@ -189,39 +347,390 @@
         playlistEl.appendChild(div);
       });
     }
-
     videoInput.addEventListener('change', (e) => {
       files = Array.from(e.target.files || []);
       if (files.length > 0) playIndex(0);
     });
-
-    function srtToVtt(srt) {
-      return 'WEBVTT\n\n' + srt
-        .replace(/\r+/g, '')
-        .replace(/(\d{2}:\d{2}:\d{2}),(\d{3})/g, '$1.$2');
-    }
-
     subInput.addEventListener('change', async (e) => {
       const file = e.target.files && e.target.files[0];
       if (!file) return;
       let text = await file.text();
       if (file.name.toLowerCase().endsWith('.srt')) {
-        text = srtToVtt(text);
+        text = 'WEBVTT\n\n' + text.replace(/\r+/g, '').replace(/(\d{2}:\d{2}:\d{2}),(\d{3})/g, '$1.$2');
       }
       if (currentSubUrl) URL.revokeObjectURL(currentSubUrl);
-      const blob = new Blob([text], { type: 'text/vtt' });
-      currentSubUrl = URL.createObjectURL(blob);
-
+      currentSubUrl = URL.createObjectURL(new Blob([text], { type: 'text/vtt' }));
       player.querySelectorAll('track').forEach(t => t.remove());
       const track = document.createElement('track');
-      track.kind = 'subtitles';
-      track.label = '日本語 / Subtitle';
-      track.srclang = 'ja';
-      track.src = currentSubUrl;
-      track.default = true;
+      track.kind = 'subtitles'; track.label = 'Subtitle'; track.srclang = 'ja';
+      track.src = currentSubUrl; track.default = true;
       player.appendChild(track);
       if (player.textTracks[0]) player.textTracks[0].mode = 'showing';
     });
+  </script>
+
+  <script type="module">
+    import * as THREE from 'https://cdn.jsdelivr.net/npm/three@0.169.0/build/three.module.js';
+
+    // ================= TAB 2: 3D / VR THEATER =================
+    let vrInited = false, vrRenderer, vrScene, vrCamera, vrGroup, vrTex, vrMeshL, vrMeshR;
+    const vrVideoEl = document.getElementById('vrVideoEl');
+    let vrObjUrl = null;
+
+    window.initVrScene = function () {
+      if (vrInited) return;
+      vrInited = true;
+      const box = document.getElementById('vrCanvasBox');
+      vrRenderer = new THREE.WebGLRenderer({ antialias: true });
+      vrRenderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+      vrRenderer.setSize(box.clientWidth, box.clientHeight);
+      vrRenderer.xr.enabled = true;
+      box.appendChild(vrRenderer.domElement);
+
+      vrScene = new THREE.Scene();
+      vrScene.background = new THREE.Color(0x030408);
+      vrCamera = new THREE.PerspectiveCamera(65, box.clientWidth / box.clientHeight, 0.1, 100);
+      vrCamera.position.set(0, 1.6, 0);
+      vrCamera.layers.enable(1);
+
+      vrGroup = new THREE.Group();
+      vrGroup.position.set(0, 1.6, 0);
+      vrScene.add(vrGroup);
+
+      vrTex = new THREE.VideoTexture(vrVideoEl);
+      vrTex.colorSpace = THREE.SRGBColorSpace;
+
+      window.addEventListener('resize', () => {
+        if (!box.clientWidth) return;
+        vrCamera.aspect = box.clientWidth / box.clientHeight;
+        vrCamera.updateProjectionMatrix();
+        vrRenderer.setSize(box.clientWidth, box.clientHeight);
+      });
+
+      vrRenderer.setAnimationLoop(() => {
+        vrRenderer.render(vrScene, vrCamera);
+      });
+      window.rebuildVrScreen();
+    };
+
+    function makeCurvedPlane(w, h, curve, uOffset, uScale, vOffset, vScale) {
+      const segW = 48, segH = 24;
+      const geo = new THREE.PlaneGeometry(w, h, segW, segH);
+      const pos = geo.attributes.position;
+      for (let i = 0; i < pos.count; i++) {
+        const x = pos.getX(i);
+        const norm = x / (w * 0.5);
+        pos.setZ(i, curve * (norm * norm) * 1.4);
+      }
+      geo.computeVertexNormals();
+      const uv = geo.attributes.uv;
+      for (let i = 0; i < uv.count; i++) {
+        uv.setXY(i, uOffset + uv.getX(i) * uScale, vOffset + uv.getY(i) * vScale);
+      }
+      return geo;
+    }
+
+    window.rebuildVrScreen = function () {
+      if (!vrInited) return;
+      while (vrGroup.children.length) vrGroup.remove(vrGroup.children[0]);
+
+      const mode = document.getElementById('vrMode').value;
+      const dist = parseFloat(document.getElementById('vrDist').value);
+      const curve = parseFloat(document.getElementById('vrCurve').value);
+      const aspect = (vrVideoEl.videoWidth && vrVideoEl.videoHeight)
+        ? (mode === 'sbs' ? (vrVideoEl.videoWidth / 2) / vrVideoEl.videoHeight
+          : mode === 'tb' ? vrVideoEl.videoWidth / (vrVideoEl.videoHeight / 2)
+          : vrVideoEl.videoWidth / vrVideoEl.videoHeight)
+        : 16 / 9;
+      const h = 3.2;
+      const w = h * aspect;
+
+      if (mode === 'vr180' || mode === 'vr360') {
+        const phiLen = mode === 'vr180' ? Math.PI : Math.PI * 2;
+        const phiStart = mode === 'vr180' ? Math.PI / 2 : 0;
+        const gL = new THREE.SphereGeometry(20, 64, 48, phiStart, phiLen, 0, Math.PI);
+        gL.scale(-1, 1, 1);
+        if (mode === 'vr180') {
+          const uv = gL.attributes.uv;
+          for (let i = 0; i < uv.count; i++) uv.setX(i, uv.getX(i) * 0.5);
+        }
+        const mL = new THREE.Mesh(gL, new THREE.MeshBasicMaterial({ map: vrTex }));
+        mL.layers.set(1);
+        vrGroup.add(mL);
+
+        const gR = new THREE.SphereGeometry(20, 64, 48, phiStart, phiLen, 0, Math.PI);
+        gR.scale(-1, 1, 1);
+        if (mode === 'vr180') {
+          const uv = gR.attributes.uv;
+          for (let i = 0; i < uv.count; i++) uv.setX(i, 0.5 + uv.getX(i) * 0.5);
+        }
+        const mR = new THREE.Mesh(gR, new THREE.MeshBasicMaterial({ map: vrTex }));
+        mR.layers.set(2);
+        vrGroup.add(mR);
+      } else if (mode === 'sbs' || mode === 'tb') {
+        const uOffL = 0, uScL = mode === 'sbs' ? 0.5 : 1, vOffL = mode === 'tb' ? 0.5 : 0, vScL = mode === 'tb' ? 0.5 : 1;
+        const uOffR = mode === 'sbs' ? 0.5 : 0, uScR = mode === 'sbs' ? 0.5 : 1, vOffR = 0, vScR = mode === 'tb' ? 0.5 : 1;
+        vrMeshL = new THREE.Mesh(makeCurvedPlane(w, h, curve, uOffL, uScL, vOffL, vScL), new THREE.MeshBasicMaterial({ map: vrTex }));
+        vrMeshL.position.set(0, 0, -dist);
+        vrMeshL.layers.set(1);
+        vrMeshR = new THREE.Mesh(makeCurvedPlane(w, h, curve, uOffR, uScR, vOffR, vScR), new THREE.MeshBasicMaterial({ map: vrTex }));
+        vrMeshR.position.set(0, 0, -dist);
+        vrMeshR.layers.set(2);
+        vrGroup.add(vrMeshL, vrMeshR);
+      } else {
+        // curved or pseudo3d
+        const shift = mode === 'pseudo3d' ? 0.015 * Math.max(curve, 0.3) : 0;
+        vrMeshL = new THREE.Mesh(makeCurvedPlane(w, h, curve, 0, 1, 0, 1), new THREE.MeshBasicMaterial({ map: vrTex }));
+        vrMeshL.position.set(-shift, 0, -dist);
+        vrMeshL.layers.set(1);
+        vrMeshR = new THREE.Mesh(makeCurvedPlane(w, h, curve, 0, 1, 0, 1), new THREE.MeshBasicMaterial({ map: vrTex }));
+        vrMeshR.position.set(shift, 0, -dist);
+        vrMeshR.layers.set(2);
+        vrGroup.add(vrMeshL, vrMeshR);
+      }
+    };
+
+    document.getElementById('vrVideoInput').addEventListener('change', (e) => {
+      const f = e.target.files && e.target.files[0];
+      if (!f) return;
+      window.initVrScene();
+      if (vrObjUrl) URL.revokeObjectURL(vrObjUrl);
+      vrObjUrl = URL.createObjectURL(f);
+      vrVideoEl.src = vrObjUrl;
+      vrVideoEl.onloadedmetadata = () => window.rebuildVrScreen();
+      vrVideoEl.play().catch(() => {});
+      document.getElementById('vrStatus').textContent = '再生中: ' + f.name;
+    });
+
+    window.toggleVrPlay = () => {
+      if (vrVideoEl.paused) vrVideoEl.play().catch(() => {});
+      else vrVideoEl.pause();
+    };
+
+    window.enterVideoXR = async function () {
+      window.initVrScene();
+      if (!navigator.xr) {
+        document.getElementById('vrStatus').textContent = 'このブラウザは WebXR に非対応です（Vision Pro の Safari 設定で WebXR を確認してください）';
+        return;
+      }
+      try {
+        const session = await navigator.xr.requestSession('immersive-vr', { optionalFeatures: ['local-floor'] });
+        vrRenderer.xr.setSession(session);
+        vrVideoEl.play().catch(() => {});
+      } catch (err) {
+        document.getElementById('vrStatus').textContent = 'WebXR 起動エラー: ' + err.message;
+      }
+    };
+
+    // ================= TAB 3: SPATIAL DEPTH PHOTO VIEWER =================
+    let phInited = false, phRenderer, phScene, phCamera, phMesh, phMat;
+    let photoFiles = [], photoIdx = 0, currentImg = null, currentDepthData = null, depthW = 0, depthH = 0;
+    let dragRotX = 0, dragRotY = 0, isDragging = false, lastX = 0, lastY = 0;
+
+    window.initPhotoScene = function () {
+      if (phInited) return;
+      phInited = true;
+      const box = document.getElementById('photoCanvasBox');
+      phRenderer = new THREE.WebGLRenderer({ antialias: true });
+      phRenderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+      phRenderer.setSize(box.clientWidth, box.clientHeight);
+      phRenderer.xr.enabled = true;
+      box.appendChild(phRenderer.domElement);
+
+      phScene = new THREE.Scene();
+      phScene.background = new THREE.Color(0x04060a);
+      phCamera = new THREE.PerspectiveCamera(60, box.clientWidth / box.clientHeight, 0.05, 50);
+      phCamera.position.set(0, 1.6, 0);
+
+      const dom = phRenderer.domElement;
+      dom.addEventListener('pointerdown', (e) => { isDragging = true; lastX = e.clientX; lastY = e.clientY; });
+      window.addEventListener('pointerup', () => { isDragging = false; });
+      dom.addEventListener('pointermove', (e) => {
+        if (!isDragging) return;
+        dragRotY += (e.clientX - lastX) * 0.004;
+        dragRotX += (e.clientY - lastY) * 0.004;
+        lastX = e.clientX; lastY = e.clientY;
+      });
+
+      window.addEventListener('resize', () => {
+        if (!box.clientWidth) return;
+        phCamera.aspect = box.clientWidth / box.clientHeight;
+        phCamera.updateProjectionMatrix();
+        phRenderer.setSize(box.clientWidth, box.clientHeight);
+      });
+
+      const clock = new THREE.Clock();
+      phRenderer.setAnimationLoop(() => {
+        const t = clock.getElapsedTime();
+        if (phMesh) {
+          const auto = document.getElementById('photoAuto').value === 'on' && !phRenderer.xr.isPresenting;
+          const swayX = auto ? Math.sin(t * 0.8) * 0.14 : 0;
+          const swayY = auto ? Math.cos(t * 0.6) * 0.06 : 0;
+          phMesh.rotation.y = dragRotY + swayX;
+          phMesh.rotation.x = dragRotX + swayY;
+        }
+        phRenderer.render(phScene, phCamera);
+      });
+    };
+
+    function buildLumaDepth(img) {
+      const w = 192, h = Math.max(64, Math.round(192 * (img.height / img.width)));
+      const c = document.createElement('canvas');
+      c.width = w; c.height = h;
+      const ctx = c.getContext('2d');
+      ctx.drawImage(img, 0, 0, w, h);
+      const data = ctx.getImageData(0, 0, w, h).data;
+      const out = new Float32Array(w * h);
+      for (let y = 0; y < h; y++) {
+        const ny = (y / h) * 2 - 1;
+        for (let x = 0; x < w; x++) {
+          const i = (y * w + x) * 4;
+          const luma = (0.299 * data[i] + 0.587 * data[i + 1] + 0.114 * data[i + 2]) / 255;
+          const nx = (x / w) * 2 - 1;
+          // Combine luminance + gentle radial/ground perspective so user feels inside the scene
+          const radial = Math.max(0, 1 - (nx * nx * 0.35 + ny * ny * 0.25));
+          const ground = Math.max(0, ny * 0.35);
+          out[y * w + x] = luma * 0.55 + radial * 0.25 + ground * 0.2;
+        }
+      }
+      depthW = w; depthH = h;
+      return out;
+    }
+
+    window.updatePhotoMesh = function () {
+      if (!phInited || !currentImg || !currentDepthData) return;
+      const strength = parseFloat(document.getElementById('depthStrength').value);
+      const dist = parseFloat(document.getElementById('photoDist').value);
+      const aspect = currentImg.width / currentImg.height;
+      const h = 2.4;
+      const w = h * aspect;
+
+      if (phMesh) {
+        phScene.remove(phMesh);
+        phMesh.geometry.dispose();
+      }
+      const segX = depthW - 1, segY = depthH - 1;
+      const geo = new THREE.PlaneGeometry(w, h, segX, segY);
+      const pos = geo.attributes.position;
+      for (let i = 0; i < pos.count; i++) {
+        const d = currentDepthData[i] || 0;
+        pos.setZ(i, (d - 0.5) * strength);
+      }
+      geo.computeVertexNormals();
+
+      if (!phMat) {
+        phMat = new THREE.MeshBasicMaterial({ side: THREE.DoubleSide });
+      }
+      const tex = new THREE.Texture(currentImg);
+      tex.colorSpace = THREE.SRGBColorSpace;
+      tex.needsUpdate = true;
+      phMat.map = tex;
+      phMat.needsUpdate = true;
+
+      phMesh = new THREE.Mesh(geo, phMat);
+      phMesh.position.set(0, 1.6, -dist);
+      phScene.add(phMesh);
+    };
+
+    window.updatePhotoTransform = function () {
+      if (!phMesh) return;
+      const dist = parseFloat(document.getElementById('photoDist').value);
+      phMesh.position.z = -dist;
+    };
+
+    function loadPhotoAt(idx) {
+      const f = photoFiles[idx];
+      if (!f) return;
+      window.initPhotoScene();
+      const url = URL.createObjectURL(f);
+      const img = new Image();
+      img.onload = () => {
+        URL.revokeObjectURL(url);
+        currentImg = img;
+        currentDepthData = buildLumaDepth(img);
+        dragRotX = 0; dragRotY = 0;
+        window.updatePhotoMesh();
+        document.getElementById('photoStatus').textContent = `表示中 (${idx + 1}/${photoFiles.length}): ${f.name}（即時立体メッシュ）`;
+      };
+      img.src = url;
+    }
+
+    document.getElementById('photoInput').addEventListener('change', (e) => {
+      photoFiles = Array.from(e.target.files || []);
+      photoIdx = 0;
+      if (photoFiles.length) loadPhotoAt(0);
+    });
+    window.prevPhoto = () => { if (photoFiles.length) { photoIdx = (photoIdx - 1 + photoFiles.length) % photoFiles.length; loadPhotoAt(photoIdx); } };
+    window.nextPhoto = () => { if (photoFiles.length) { photoIdx = (photoIdx + 1) % photoFiles.length; loadPhotoAt(photoIdx); } };
+
+    let depthPipeline = null;
+    window.runAiDepth = async function () {
+      if (!currentImg) {
+        document.getElementById('photoStatus').textContent = '先に写真を選んでください。';
+        return;
+      }
+      const btn = document.getElementById('aiDepthBtn');
+      const st = document.getElementById('photoStatus');
+      btn.disabled = true;
+      try {
+        if (!depthPipeline) {
+          st.textContent = 'AI深度モデルを読み込み中（初回のみ数十秒かかります）...';
+          const { pipeline } = await import('https://cdn.jsdelivr.net/npm/@huggingface/transformers@3.0.2/dist/transformers.min.js');
+          depthPipeline = await pipeline('depth-estimation', 'onnx-community/depth-anything-v2-small');
+        }
+        st.textContent = 'AIで写真の奥行きを解析中...';
+        const c = document.createElement('canvas');
+        const scale = Math.min(1, 512 / Math.max(currentImg.width, currentImg.height));
+        c.width = Math.round(currentImg.width * scale);
+        c.height = Math.round(currentImg.height * scale);
+        c.getContext('2d').drawImage(currentImg, 0, 0, c.width, c.height);
+        const res = await depthPipeline(c.toDataURL('image/jpeg', 0.9));
+        const dImg = res.depth;
+        const w = Math.min(220, dImg.width);
+        const h = Math.round(w * (dImg.height / dImg.width));
+        const dc = document.createElement('canvas');
+        dc.width = w; dc.height = h;
+        const dctx = dc.getContext('2d');
+        const imgData = dctx.createImageData(dImg.width, dImg.height);
+        const srcData = dImg.data;
+        for (let i = 0; i < dImg.width * dImg.height; i++) {
+          const v = srcData[i];
+          imgData.data[i * 4] = v;
+          imgData.data[i * 4 + 1] = v;
+          imgData.data[i * 4 + 2] = v;
+          imgData.data[i * 4 + 3] = 255;
+        }
+        const rawC = document.createElement('canvas');
+        rawC.width = dImg.width; rawC.height = dImg.height;
+        rawC.getContext('2d').putImageData(imgData, 0, 0);
+        dctx.drawImage(rawC, 0, 0, w, h);
+        const resized = dctx.getImageData(0, 0, w, h).data;
+        const out = new Float32Array(w * h);
+        for (let i = 0; i < w * h; i++) out[i] = resized[i * 4] / 255.0;
+        depthW = w; depthH = h;
+        currentDepthData = out;
+        window.updatePhotoMesh();
+        st.textContent = '✅ AI深度マップで極限3Dメッシュを生成しました！スライダーで奥行きを調整できます。';
+      } catch (err) {
+        st.textContent = 'AI深度エラー: ' + err.message;
+      } finally {
+        btn.disabled = false;
+      }
+    };
+
+    window.enterPhotoXR = async function () {
+      window.initPhotoScene();
+      if (!navigator.xr) {
+        document.getElementById('photoStatus').textContent = 'このブラウザは WebXR に非対応です（Vision Pro の Safari 設定で WebXR を確認してください）';
+        return;
+      }
+      try {
+        const session = await navigator.xr.requestSession('immersive-vr', { optionalFeatures: ['local-floor'] });
+        phRenderer.xr.setSession(session);
+      } catch (err) {
+        document.getElementById('photoStatus').textContent = 'WebXR 起動エラー: ' + err.message;
+      }
+    };
   </script>
 </body>
 </html>
